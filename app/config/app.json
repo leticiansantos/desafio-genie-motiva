@@ -1,0 +1,32 @@
+{
+  "empresa": "Motiva",
+  "areas": [
+    "Operação de Rodovias",
+    "Operação de Trilhos",
+    "Arrecadação e Free Flow",
+    "Atendimento ao Usuário",
+    "Engenharia e Obras",
+    "Conservação e Manutenção",
+    "Segurança Viária",
+    "Regulatório",
+    "Suprimentos",
+    "Financeiro e Controladoria",
+    "Pessoas e RH",
+    "TI e Dados",
+    "Outra"
+  ],
+  "sugestoes": {
+    "seusDados": [
+      "Quais tabelas e dados eu tenho acesso?",
+      "Que dados da minha área existem no catálogo?",
+      "O que significa cada coluna das tabelas que eu posso consultar?",
+      "Quais são as tabelas mais usadas e quais foram atualizadas recentemente?"
+    ],
+    "publicos": [
+      "No Motiva em números, quais foram a receita líquida ajustada, o EBITDA ajustado e o lucro ajustado no 3T26, comparados com o 3T25?",
+      "No Motiva em números, quanto a Motiva investiu em Rodovias e em Trilhos no 3T26 e em 2025?",
+      "No Motiva em números, quais são as concessões de rodovias e de trilhos, e em que estados elas ficam?",
+      "No Motiva em números, quais foram os principais destaques da Motiva em 2026?"
+    ]
+  }
+}

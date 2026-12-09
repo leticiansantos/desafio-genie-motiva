@@ -1,0 +1,52 @@
+# Kit de instalação do Desafio Genie Motiva (bundle). Num Git folder: clique em Deploy e rode o job
+# "Desafio Genie Motiva · instalar" em Bundle resources. Sem Git (zip importado): rode o notebook Instalar direto.
+# Campos vazios usam install/motiva-cliente.env.
+bundle:
+  name: desafio-genie-motiva-instalador
+
+variables:
+  catalog:
+    description: Catálogo do Unity Catalog do programa (vazio = motiva_desafio_genie; precisa existir ou o instalador tenta criar)
+    default: ""
+  warehouse_id:
+    description: ID do SQL warehouse serverless (vazio = o primeiro serverless do workspace)
+    default: ""
+  app_name:
+    description: Nome do app (vazio = desafio-genie-motiva)
+    default: ""
+  lakebase_project:
+    description: Projeto Lakebase (criado se faltar; vazio = desafio-genie-motiva)
+    default: ""
+  participantes_group:
+    description: Grupo dos participantes (vazio = users, todos do workspace)
+    default: ""
+  embaixadores:
+    description: E-mails dos embaixadores, separados por vírgula (vazio = os do install/motiva-cliente.env)
+    default: ""
+  genie_space_id:
+    description: Agente "Motiva em números" já existente (vazio = a instalação cria)
+    default: ""
+
+resources:
+  jobs:
+    instalar:
+      name: "Desafio Genie Motiva · instalar"
+      max_concurrent_runs: 1
+      parameters:
+        - { name: CATALOG, default: "${var.catalog}" }
+        - { name: WAREHOUSE_ID, default: "${var.warehouse_id}" }
+        - { name: APP_NAME, default: "${var.app_name}" }
+        - { name: LAKEBASE_PROJECT, default: "${var.lakebase_project}" }
+        - { name: PARTICIPANTES_GROUP, default: "${var.participantes_group}" }
+        - { name: EMBAIXADORES, default: "${var.embaixadores}" }
+        - { name: GENIE_SPACE_ID, default: "${var.genie_space_id}" }
+      tasks:
+        - task_key: instalar
+          timeout_seconds: 7200
+          notebook_task:
+            notebook_path: ./Instalar.py
+
+targets:
+  cliente:
+    default: true
+    mode: development
