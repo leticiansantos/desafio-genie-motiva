@@ -49,13 +49,13 @@ function Moldura({ children, nome, abas, aba, setAba }: { children: React.ReactN
   return (
     <div className="min-h-dvh bg-background">
       <header className="sticky top-0 z-10 border-b bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <img src="/motiva/marca.png" alt="Motiva" className="h-7 w-auto" />
           <span className="text-sm font-semibold tracking-tight">Desafio Genie</span>
           {nome && <span className="ml-auto truncate text-xs text-muted-foreground">Olá, {nome.split(' ')[0]}</span>}
         </div>
         {abas && (
-          <nav className="mx-auto flex max-w-4xl gap-1 px-2" aria-label="Seções">
+          <nav className="mx-auto flex max-w-6xl gap-1 px-2" aria-label="Seções">
             {abas.map((a) => (
               <button key={a.id} onClick={() => setAba?.(a.id)} aria-current={aba === a.id ? 'page' : undefined}
                 className={`border-b-2 px-3 py-2 text-sm transition-colors ${aba === a.id ? 'border-[var(--brand)] font-semibold text-[var(--brand)]' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
@@ -65,7 +65,7 @@ function Moldura({ children, nome, abas, aba, setAba }: { children: React.ReactN
           </nav>
         )}
       </header>
-      <main className="mx-auto max-w-4xl space-y-4 px-4 py-5">{children}</main>
+      <main className="mx-auto max-w-6xl space-y-3 px-4 py-3">{children}</main>
     </div>
   );
 }

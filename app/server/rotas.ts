@@ -35,16 +35,19 @@ export function datasDoAmbiente(env = process.env): Datas {
 export interface Deps {
   db: Banco; config: Config; datas: Datas;
   /** Asks Genie One (MCP) with the person's token; `chave` keeps the person's MCP session. */
-  perguntar: (token: string, chave: string, pergunta: string, conversaId: string | undefined) => Promise<RespostaGenieOne>;
+  perguntar: (token: string, chave: string, pergunta: string, conversaId: string | undefined, aoPassos?: (passos: string[]) => void) => Promise<RespostaGenieOne>;
   agora?: () => Date;
   /** Id of a question when Genie One does not return one. */
   novoId?: () => string;
+  /** Follow-up questions for an answer, with the person's token (best effort: [] on failure). */
+  sugerir?: (token: string, pergunta: string, resposta: string) => Promise<string[]>;
 }
 
 const Cadastro = z.object({ nome: z.string().trim().min(2).max(120), area: z.string().trim().min(2).max(80), consentimento: z.literal(true) });
 const Pergunta = z.object({ pergunta: z.string().trim().min(3).max(2000), conversaId: z.string().trim().max(200).optional() });
 const Feedback = z.object({ messageId: z.string().min(1).max(100), util: z.boolean().optional(), comentario: z.string().trim().max(500).optional() })
   .refine((f) => f.util !== undefined || Boolean(f.comentario), 'Diga se os dados foram úteis ou escreva um comentário.');
+const PedidoSugestoes = z.object({ messageId: z.string().min(1).max(100), resposta: z.string().max(20000) });
 const Destaque = z.object({ messageId: z.string().min(1).max(100), marcar: z.boolean() });
 
 const csvCel = (v: string | number) => { const s = String(v); const t = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[",;\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -54,6 +57,8 @@ export function criarRotas(d: Deps): Router {
   const novoId = d.novoId ?? randomUUID;
   // One question at a time per person: a second one while Genie One is still answering is refused (429).
   const emAndamento = new Set<string>();
+  // Steps Genie One reports while it works, per person (one question at a time), read by GET /progresso.
+  const progresso = new Map<string, string[]>();
   const r = Router();
   r.use(json({ limit: '32kb' }));
 
@@ -119,11 +124,11 @@ export function criarRotas(d: Deps): Router {
     const dona = pedida ? (await d.db.query(`SELECT email FROM ${S}.pergunta WHERE conversation_id = $1 LIMIT 1`, [pedida])).rows[0] : undefined;
     const conversa = dona && String(dona.email) === email ? pedida : undefined;
     if (emAndamento.has(email)) throw new ErroHttp(429, 'Espere a resposta da pergunta anterior terminar.');
-    emAndamento.add(email);
+    emAndamento.add(email); progresso.set(email, []);
     let g: RespostaGenieOne;
-    try { g = await d.perguntar(token, email, b.data.pergunta, conversa); }
+    try { g = await d.perguntar(token, email, b.data.pergunta, conversa, (p) => { if (emAndamento.has(email)) progresso.set(email, p); }); }
     catch (e) { if (e instanceof ErroGenieOne) throw new ErroHttp(e.status, e.message); throw e; }
-    finally { emAndamento.delete(email); }
+    finally { emAndamento.delete(email); progresso.delete(email); }
     const texto = b.data.pergunta;
     const conversaId = g.conversaId || conversa || novoId();
     // A conversation id that already belongs to someone else is never shared (scoring groups follow-ups by it).
@@ -160,6 +165,25 @@ export function criarRotas(d: Deps): Router {
     limpar();
     const { res: rr } = await placar();
     res.json({ ok: true, pontos: rr.porPergunta.get(b.data.messageId) ?? null });
+  }));
+
+  r.get('/progresso', rodar((req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const email = emailDe(req);
+    res.json({ emAndamento: emAndamento.has(email), passos: progresso.get(email) ?? [] });
+    return Promise.resolve();
+  }));
+
+  // Follow-up chips under the last answer: only for a question of the person (the model runs with her own token).
+  r.post('/sugestoes', rodar(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const email = emailDe(req);
+    const b = PedidoSugestoes.safeParse(req.body);
+    if (!b.success || !d.sugerir) { res.json({ sugestoes: [] }); return; }
+    const p = (await d.db.query(`SELECT email, texto FROM ${S}.pergunta WHERE message_id = $1`, [b.data.messageId])).rows[0];
+    if (!p || String(p.email) !== email) throw new ErroHttp(403, 'Essa pergunta não é sua.');
+    const resposta = b.data.resposta.replace(/<[^>]+>/g, ' ').slice(0, 3000);
+    res.json({ sugestoes: await d.sugerir(tokenDe(req), String(p.texto), resposta) });
   }));
 
   r.get('/minhas-perguntas', rodar(async (req, res) => {

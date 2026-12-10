@@ -13,24 +13,23 @@ export function Placar({ me }: { me: Me }) {
     : me.hoje < me.datas.etapa2Inicio ? `Intervalo: a Etapa 2 começa em ${dataCurta(me.datas.etapa2Inicio)}. Pode perguntar, mas não pontua.`
     : 'O desafio terminou. Obrigado por participar!';
   return (
-    <section className="grid grid-cols-4 gap-1.5 sm:gap-2" aria-label="Seu placar">
-      <div className="col-span-4 rounded-xl border bg-[var(--brand-soft)] px-3 py-2">
-        <p className="text-xs font-medium text-[var(--brand-ink)]">{etapa}</p>
+    <section className="flex flex-col gap-2 rounded-xl border bg-card p-2 sm:flex-row sm:items-center sm:gap-3" aria-label="Seu placar">
+      <p className="min-w-0 flex-1 rounded-lg bg-[var(--brand-soft)] px-3 py-1.5 text-xs font-medium text-[var(--brand-ink)]">{etapa}</p>
+      <div className="grid shrink-0 grid-cols-4 gap-1.5">
+        <Item rotulo="Pontos" valor={p ? String(p.total) : '0'} />
+        <Item rotulo="Posição" valor={p && p.total > 0 ? `${p.posicao}º` : '—'} sub={p ? `de ${p.pessoas}` : undefined} />
+        <Item rotulo="Hoje" valor={`${p?.hojeContam ?? 0}/${LIMITE_DIA}`} sub="valem pontos" />
+        <Item rotulo="Camiseta" valor={p?.camiseta ? (antesEtapa2 ? '👕 No caminho' : '👕 Sim') : 'Ainda não'} sub={p?.camiseta && antesEtapa2 ? 'falta a Etapa 2' : p?.camiseta ? `no top ${CAMISETAS}` : `top ${CAMISETAS} ganha`} destaque={p?.camiseta} />
       </div>
-      <Item rotulo="Pontos" valor={p ? String(p.total) : '0'} />
-      <Item rotulo="Posição" valor={p && p.total > 0 ? `${p.posicao}º` : '—'} sub={p ? `de ${p.pessoas}` : undefined} />
-      <Item rotulo="Hoje" valor={`${p?.hojeContam ?? 0}/${LIMITE_DIA}`} sub="valem pontos" />
-      <Item rotulo="Camiseta" valor={p?.camiseta ? (antesEtapa2 ? '👕 No caminho' : '👕 Sim') : 'Ainda não'} sub={p?.camiseta && antesEtapa2 ? 'falta a Etapa 2' : p?.camiseta ? `no top ${CAMISETAS}` : `top ${CAMISETAS} ganha`} destaque={p?.camiseta} />
     </section>
   );
 }
 
 function Item({ rotulo, valor, sub, destaque }: { rotulo: string; valor: string; sub?: string; destaque?: boolean }) {
   return (
-    <div className={`min-w-0 rounded-xl border bg-card px-2 py-2 sm:p-3 ${destaque ? 'border-[var(--brand)]' : ''}`}>
-      <p className="truncate text-[10px] uppercase tracking-wide text-muted-foreground sm:text-[11px]">{rotulo}</p>
-      <p className="mt-0.5 truncate text-base font-semibold tabular-nums sm:text-xl">{valor}</p>
-      {sub && <p className="truncate text-[10px] text-muted-foreground sm:text-[11px]">{sub}</p>}
+    <div className={`min-w-0 rounded-lg border px-2 py-1 sm:min-w-28 ${destaque ? 'border-[var(--brand)]' : ''}`}>
+      <p className="truncate text-[10px] uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+      <p className="text-xs font-semibold leading-tight tabular-nums sm:truncate sm:text-sm">{valor}{sub && <span className="ml-1 hidden text-[10px] font-normal text-muted-foreground sm:inline">{sub}</span>}</p>
     </div>
   );
 }

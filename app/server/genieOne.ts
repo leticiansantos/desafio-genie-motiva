@@ -19,6 +19,8 @@ export interface Opcoes {
   /** Pause between polls, in ms (default 2 s). */
   intervaloMs?: number;
   esperar?: (ms: number) => Promise<void>;
+  /** Steps Genie One reports while it works (progress_steps and the reasoning blocks), sent on every poll that has any. */
+  aoPassos?: (passos: string[]) => void;
 }
 
 const MSG_502 = 'O Genie One não respondeu agora. Tente de novo em instantes.';
@@ -49,7 +51,27 @@ const txt = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'n
 
 /** Same clean-up of the answer markdown as the other apps: comments, reasoning blocks and the status line go away. */
 export function limparResposta(md: string): string {
-  return md.replace(/<!--[\s\S]*?-->/g, '').replace(/<details>[\s\S]*?<\/details>/g, '').replace(/^\*\*Status:\*\*.*$/m, '').replace(/\n{3,}/g, '\n\n').trim();
+  return md.replace(/<!--[\s\S]*?-->/g, '').replace(/[ \t]*:citation\[[^\]]*\]/g, '').replace(/<details>[\s\S]*?<\/details>/g, '').replace(/^\*\*Status:\*\*.*$/m, '').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** One Genie One step as a short sentence in Portuguese: no SQL text, no result tables, no internal markers. */
+export function passoLegivel(bruto: string): string {
+  const x = bruto.replace(/<!?\s*--[\s\S]*?--\s*>/g, ' ').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  const linhas = /^query result:\s*query returned (\d+) rows?/i.exec(x);
+  if (linhas) return Number(linhas[1]) === 1 ? 'A consulta trouxe 1 linha' : `A consulta trouxe ${linhas[1]} linhas`;
+  if (/^query result:/i.test(x)) return 'A consulta terminou';
+  if (/^running sql:/i.test(x)) return 'Rodando uma consulta SQL';
+  if (/^(searching|search)\b/i.test(x)) return 'Procurando os dados';
+  const f = x.replace(/^(thinking|reasoning|step):\s*/i, '').split(' | ')[0].trim();
+  return f.length > 180 ? `${f.slice(0, 177)}…` : f;
+}
+
+/** Steps of a poll: the progress_steps field plus the first sentence of each reasoning block (<details>) of the text. */
+export function passosDoPoll(dados: Obj, texto: string): string[] {
+  const doCampo = Array.isArray(dados.progress_steps) ? dados.progress_steps.map((p) => (isObj(p) ? txt(p.description) || txt(p.title) || txt(p.message) || txt(p.text) : txt(p))) : [];
+  const fontes = [txt(dados.final_answer), texto].join('\n');
+  const doTexto = [...fontes.matchAll(/<details>\s*<summary>[^<]*<\/summary>([\s\S]*?)<\/details>/g)].map(([, corpo]) => corpo.trim().split(/(?<=[.!?])\s/)[0] ?? '');
+  return [...new Set([...doCampo, ...doTexto].map(passoLegivel).filter(Boolean))].slice(-12);
 }
 
 /** A cell as text: null/undefined -> null, objects -> JSON, the rest -> String. */
@@ -211,6 +233,8 @@ export async function perguntarGenieOne(token: string, chave: string, pergunta: 
       dados = p.dados; texto = p.texto;
       respId = txt(dados.response_id) || respId;
       const st = txt(dados.status).toLowerCase();
+      const passos = passosDoPoll(dados, texto);
+      if (passos.length) o.aoPassos?.(passos);
       if (FALHOU.has(st)) { console.error('[genie-one] status', st); throw new ErroGenieOne(502, MSG_FALHA); }
       if (!EM_ANDAMENTO.has(st) && (st || pronto(dados))) break;
       if (restante(c) <= 0) throw new ErroGenieOne(504, MSG_504);

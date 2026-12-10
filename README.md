@@ -22,6 +22,7 @@ Pode rodar de novo quando quiser. A instalação atualiza o que existe e não ap
 - **Quem instala:** um admin do workspace, porque cria o app, o projeto Lakebase e o schema no catálogo.
 - **Workspace:** Unity Catalog, Apps, Lakebase e um SQL warehouse serverless.
 - **Genie One:** habilitado, com o MCP `system.ai.genie_one_mcp` no Unity Gateway. Os participantes precisam de **EXECUTE** nele. O instalador tenta dar esse acesso; se não conseguir, a permissão aparece como pendência no fim do job.
+- **Sugestões de continuação (opcional):** depois de cada resposta, o app sugere até 3 perguntas sobre o mesmo assunto com o modelo `system.ai.llama-4-maverick` do AI Gateway, usando o login da pessoa. Sem acesso ao modelo, as sugestões apenas não aparecem. Para usar outro modelo, defina `MODELO_SUGESTOES` no `app.yaml`.
 
 ## Valores padrão
 
