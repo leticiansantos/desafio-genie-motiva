@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Alert, AlertDescription, Button, Checkbox, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@databricks/appkit-ui/react';
-import { CAMISETAS } from '../../../shared/regras';
 import type { Me } from '../../../shared/tipos';
 import { post } from '../api';
 
@@ -27,7 +26,7 @@ export function Cadastro({ me, onPronto }: { me: Me; onPronto: () => void }) {
       <ol className="space-y-2 rounded-xl border bg-card p-4 text-sm">
         <li><b>1.</b> Cada pergunta respondida vale pontos. Perguntas com período, métrica e recorte valem mais.</li>
         <li><b>2.</b> São duas etapas: em dezembro e em janeiro. Na Etapa 2, aprofundar a conversa e voltar em outros dias também pontua.</li>
-        <li><b>3.</b> Os {CAMISETAS} primeiros do ranking ganham a camiseta do desafio. <b>É obrigatório participar das duas etapas:</b> pergunte agora e volte a partir de {new Date(`${me.datas.etapa2Inicio}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}.</li>
+        <li><b>3.</b> Você ganha badges no seu perfil e sobe no ranking. <b>Alguns badges e o nível Ouro só saem na Etapa 2:</b> pergunte agora e volte a partir de {new Date(`${me.datas.etapa2Inicio}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}.</li>
       </ol>
       <form className="space-y-4 rounded-xl border bg-card p-4" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
         <div className="space-y-1.5">

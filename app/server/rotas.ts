@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { avaliarPergunta } from '../shared/qualidadePergunta';
-import { CAMISETAS, DATAS_PADRAO, diaSP, etapaDoDia, LIMITE_DIA, normalizar, type Datas } from '../shared/regras';
+import { BADGES, DATAS_PADRAO, diaSP, etapaDoDia, LIMITE_DIA, normalizar, type Datas } from '../shared/regras';
 import type { LinhaRanking, Me, MinhaPergunta, PerguntaAdmin, Ranking, RespostaPerguntar, ResumoAdmin, Sugestoes } from '../shared/tipos';
 import { bancoPronto, SCHEMA as S, type Banco } from './db';
 import { ErroGenieOne, type RespostaGenieOne } from './genieOne';
@@ -96,7 +96,7 @@ export function criarRotas(d: Deps): Router {
       const l = rr.linhas.find((x) => x.email === email);
       const minhas = (await d.db.query(`SELECT message_id, criada_em FROM ${S}.pergunta WHERE email = $1 AND criada_em > now() - interval '2 days'`, [email])).rows;
       const hojeContam = minhas.filter((x) => diaSP(new Date(x.criada_em as string)) === hoje && rr.porPergunta.get(String(x.message_id))?.conta).length;
-      if (l) me.placar = { total: l.total, etapa1: l.etapa1, etapa2: l.etapa2, perguntas1: l.perguntas1, perguntas2: l.perguntas2, posicao: l.posicao, pessoas: rr.linhas.length, camiseta: l.camiseta, elegivel: l.elegivel, detalhes: l.detalhes, hojeContam };
+      if (l) me.placar = { total: l.total, etapa1: l.etapa1, etapa2: l.etapa2, perguntas1: l.perguntas1, perguntas2: l.perguntas2, posicao: l.posicao, pessoas: rr.linhas.length, detalhes: l.detalhes, hojeContam, badges: l.badges };
     }
     res.json(me);
   }));
@@ -196,12 +196,12 @@ export function criarRotas(d: Deps): Router {
     res.json({ perguntas: lista, limiteDia: LIMITE_DIA });
   }));
 
-  const linhaPublica = (l: Linha, email: string): LinhaRanking => ({ posicao: l.posicao, nome: l.nome, area: l.area, total: l.total, etapa1: l.etapa1, etapa2: l.etapa2, camiseta: l.camiseta, eu: l.email === email, alcancadoEm: l.alcancadoEm });
+  const linhaPublica = (l: Linha, email: string): LinhaRanking => ({ posicao: l.posicao, nome: l.nome, area: l.area, total: l.total, etapa1: l.etapa1, etapa2: l.etapa2, badges: BADGES.filter((b) => l.badges[b.id].conquistado).map((b) => b.id), eu: l.email === email, alcancadoEm: l.alcancadoEm });
   r.get('/ranking', rodar(async (req, res) => {
     const email = emailDe(req);
     const { res: rr } = await placar();
     const eu = rr.linhas.find((l) => l.email === email);
-    const out: Ranking = { linhas: rr.linhas.filter((l) => l.total > 0).slice(0, CAMISETAS + 50).map((l) => linhaPublica(l, email)), eu: eu ? linhaPublica(eu, email) : null, pessoas: rr.linhas.length, camisetas: CAMISETAS };
+    const out: Ranking = { linhas: rr.linhas.filter((l) => l.total > 0).slice(0, 250).map((l) => linhaPublica(l, email)), eu: eu ? linhaPublica(eu, email) : null, pessoas: rr.linhas.length };
     res.json(out);
   }));
 
@@ -240,13 +240,18 @@ export function criarRotas(d: Deps): Router {
     res.json({ ok: true });
   }));
 
-  r.get('/admin/camisetas.csv', rodar(async (req, res) => {
+  // Everyone with points, their badges and level (for the ambassadors to recognize people; there is no prize).
+  r.get('/admin/badges.csv', rodar(async (req, res) => {
     soEmbaixador(req);
     const { res: rr } = await placar();
-    const linhas = rr.linhas.filter((l) => l.camiseta).map((l) => [l.posicao, l.nome, l.email, l.area, l.total, l.etapa1, l.etapa2].map(csvCel).join(';'));
+    const nivel = (l: Linha) => (l.badges.ouro.conquistado ? 'Ouro' : l.badges.prata.conquistado ? 'Prata' : l.badges.bronze.conquistado ? 'Bronze' : '');
+    const linhas = rr.linhas.filter((l) => l.total > 0).map((l) => {
+      const ganhos = BADGES.filter((b) => b.grupo !== 'nivel' && l.badges[b.id].conquistado).map((b) => b.nome);
+      return [l.posicao, l.nome, l.email, l.area, l.total, l.etapa1, l.etapa2, nivel(l), ganhos.length, ganhos.join(', ')].map(csvCel).join(';');
+    });
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="camisetas.csv"');
-    res.send(`${String.fromCharCode(0xfeff)}posicao;nome;email;area;pontos;etapa1;etapa2\n${linhas.join('\n')}\n`);
+    res.setHeader('Content-Disposition', 'attachment; filename="badges.csv"');
+    res.send(`${String.fromCharCode(0xfeff)}posicao;nome;email;area;pontos;etapa1;etapa2;nivel;badges;lista\n${linhas.join('\n')}\n`);
   }));
 
   r.post('/admin/embaixadores', rodar(async (req, res) => {

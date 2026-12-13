@@ -46,7 +46,7 @@ export function Embaixadores() {
         <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
           <h2 className="mr-auto font-semibold">Perguntas</h2>
           {FILTROS.map(([id, rotulo]) => <Button key={id} size="sm" variant={filtro === id ? 'default' : 'outline'} className="h-7" onClick={() => setFiltro(id)}>{rotulo}</Button>)}
-          <Button size="sm" variant="outline" className="h-7" asChild><a href="/api/admin/camisetas.csv">Lista das camisetas (CSV)</a></Button>
+          <Button size="sm" variant="outline" className="h-7" asChild><a href="/api/admin/badges.csv">Pontos e badges (CSV)</a></Button>
         </header>
         {!lista && <div className="space-y-2 p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}</div>}
         {lista && lista.length === 0 && <p className="p-4 text-sm text-muted-foreground">Nenhuma pergunta neste filtro.</p>}

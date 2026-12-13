@@ -4,7 +4,7 @@ import { avaliarPergunta, type Criterio } from '../../../shared/qualidadePergunt
 import type { Me, PontosDaPergunta, RespostaPerguntar } from '../../../shared/tipos';
 import { ErroApi, get, post } from '../api';
 import { ComoGanhar } from '../components/ComoGanhar';
-import { Premio } from '../components/Premio';
+import { MeusBadges } from '../components/Badges';
 import { Sugestoes } from '../components/Sugestoes';
 import { Markdown } from '../components/Markdown';
 import { Consultas } from '../components/Consultas';
@@ -139,8 +139,8 @@ export function Perguntar({ me, onPontos }: { me: Me; onPontos: () => void }) {
       </section>
 
       <aside className="space-y-4 lg:sticky lg:top-28">
+        <MeusBadges me={me} compacto />
         <ComoGanhar me={me} />
-        <Premio etapa2Inicio={me.datas.etapa2Inicio} />
       </aside>
     </div>
   );

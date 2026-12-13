@@ -1,4 +1,6 @@
-import { CAMISETAS, LIMITE_DIA, META_ETAPA1, PONTOS, diaSP, etapaDoDia, type Datas } from '../shared/regras';
+import { BADGES, LIMITE_DIA, META_ETAPA1, PONTOS, diaSP, etapaDoDia, type BadgeId, type Datas } from '../shared/regras';
+
+import type { ProgressoBadge } from '../shared/tipos';
 
 /** A question as stored (only what the scoring needs). */
 export interface PerguntaPontos {
@@ -15,8 +17,9 @@ export interface PontosPergunta {
 
 export interface Linha {
   email: string; nome: string; area: string; total: number; etapa1: number; etapa2: number;
-  perguntas1: number; perguntas2: number; posicao: number; camiseta: boolean; elegivel: boolean;
+  perguntas1: number; perguntas2: number; posicao: number;
   detalhes: Record<string, number>;
+  badges: Record<BadgeId, ProgressoBadge>;
   /** ISO instant of the question or feedback that gave the last point of the current total; null when total is 0. */
   alcancadoEm: string | null;
 }
@@ -31,7 +34,7 @@ export interface Resultado { linhas: Linha[]; porPergunta: Map<string, PontosPer
  * - alcancadoEm = latest instant among the events that gave points (a feedback counts when given, if after the question);
  *   ranking: total desc, who reached it first, e-mail.
  */
-export function calcular(pessoas: Pessoa[], perguntas: PerguntaPontos[], feedbacks: Map<string, Date>, destaques: Set<string>, datas: Datas, hoje: string): Resultado {
+export function calcular(pessoas: Pessoa[], perguntas: PerguntaPontos[], feedbacks: Map<string, Date>, destaques: Set<string>, datas: Datas, _hoje?: string): Resultado {
   const porPergunta = new Map<string, PontosPergunta>();
   const porEmail = new Map<string, PerguntaPontos[]>();
   for (const p of [...perguntas].sort((a, b) => a.criada_em.getTime() - b.criada_em.getTime() || a.message_id.localeCompare(b.message_id))) {
@@ -45,6 +48,9 @@ export function calcular(pessoas: Pessoa[], perguntas: PerguntaPontos[], feedbac
     const porConversa = new Map<string, number>();
     const dias2 = new Set<string>();
     let e1 = 0, e2 = 0, n1 = 0, n2 = 0, ultimo = 0;
+    // Measures behind the badges (scored questions only).
+    let quatro = 0, tresMais = 0, comFeedback = 0, destaques2 = 0, maiorConversa2 = 0;
+    const conversa2 = new Map<string, number>();
     const marca = (t: number) => { if (t > ultimo) ultimo = t; };
     for (const p of porEmail.get(pessoa.email) ?? []) {
       const dia = diaSP(p.criada_em);
@@ -66,7 +72,12 @@ export function calcular(pessoas: Pessoa[], perguntas: PerguntaPontos[], feedbac
         pp.feedback = fbEm ? PONTOS.feedback : 0;
         marca(p.criada_em.getTime());
         if (fbEm) marca(fbEm.getTime());
+        if (p.criterios >= 4) quatro++;
+        if (p.criterios >= 3) tresMais++;
+        if (fbEm) comFeedback++;
         if (etapa === 2) {
+          const n = (conversa2.get(p.conversation_id) ?? 0) + 1; conversa2.set(p.conversation_id, n); maiorConversa2 = Math.max(maiorConversa2, n);
+          if (destaques.has(p.message_id)) destaques2++;
           pp.aprofundamento = ordemConversa > 1 ? PONTOS.aprofundamento : 0;
           pp.destaque = destaques.has(p.message_id) ? PONTOS.destaque : 0;
           dias2.add(dia);
@@ -82,16 +93,21 @@ export function calcular(pessoas: Pessoa[], perguntas: PerguntaPontos[], feedbac
     }
     e2 += dias2.size * PONTOS.diaAtivo;
     add('Etapa 2 · dias ativos', dias2.size * PONTOS.diaAtivo);
-    // Before stage 2 starts nobody can have a stage 2 question yet: stage 1 alone keeps the person in the race.
-    const elegivel = n1 > 0 && (hoje < datas.etapa2Inicio || n2 > 0);
-    return { email: pessoa.email, nome: pessoa.nome, area: pessoa.area, total: e1 + e2, etapa1: e1, etapa2: e2, perguntas1: n1, perguntas2: n2, posicao: 0, camiseta: false, elegivel, detalhes: det, alcancadoEm: ultimo > 0 && e1 + e2 > 0 ? new Date(ultimo).toISOString() : null };
+    const total = e1 + e2;
+    const medida: Record<BadgeId, number> = {
+      primeira: n1 + n2, explorador: n1 + n2, certeira: quatro, mestre: tresMais, voz: comFeedback,
+      aprofundador: maiorConversa2, constancia: dias2.size, destaque: destaques2, duasEtapas: (n1 > 0 ? 1 : 0) + (n2 > 0 ? 1 : 0),
+      bronze: total, prata: total, ouro: total,
+    };
+    const badges = Object.fromEntries(BADGES.map((b) => {
+      // Gold needs both stages: 500 points in December alone are not enough.
+      const conquistado = medida[b.id] >= b.meta && (b.id !== 'ouro' || medida.duasEtapas >= 2);
+      return [b.id, { atual: Math.min(medida[b.id], b.meta), meta: b.meta, conquistado }];
+    })) as Record<BadgeId, ProgressoBadge>;
+    return { email: pessoa.email, nome: pessoa.nome, area: pessoa.area, total, etapa1: e1, etapa2: e2, perguntas1: n1, perguntas2: n2, posicao: 0, detalhes: det, badges, alcancadoEm: ultimo > 0 && e1 + e2 > 0 ? new Date(ultimo).toISOString() : null };
   });
   const quando = (l: Linha) => (l.alcancadoEm ? Date.parse(l.alcancadoEm) : Infinity);
   linhas.sort((a, b) => b.total - a.total || (quando(a) === quando(b) ? 0 : quando(a) < quando(b) ? -1 : 1) || a.email.localeCompare(b.email));
-  let camisetas = 0;
-  linhas.forEach((l, i) => {
-    l.posicao = i + 1;
-    if (l.elegivel && l.total > 0 && camisetas < CAMISETAS) { l.camiseta = true; camisetas++; }
-  });
+  linhas.forEach((l, i) => { l.posicao = i + 1; });
   return { linhas, porPergunta };
 }

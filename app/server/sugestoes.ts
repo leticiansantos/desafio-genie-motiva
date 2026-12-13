@@ -22,16 +22,24 @@ Escreva 3 perguntas de continuação curtas (até 15 palavras cada), em portugu�
 }
 
 export async function gerarSugestoes(token: string, pergunta: string, resposta: string, f: typeof fetch = fetch): Promise<string[]> {
+  // The small model now and then answers without usable questions: one more try before giving up.
+  const primeira = await umaVez(token, pergunta, resposta, f);
+  return primeira.length ? primeira : umaVez(token, pergunta, resposta, f);
+}
+
+async function umaVez(token: string, pergunta: string, resposta: string, f: typeof fetch): Promise<string[]> {
   const ws = workspaceId();
   try {
     const r = await f(`${host()}/ai-gateway/mlflow/v1/chat/completions${ws ? `?o=${ws}` : ''}`, {
-      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(10_000),
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(12_000),
       body: JSON.stringify({ model: MODELO(), max_tokens: 300, messages: [{ role: 'user', content: promptSugestoes(pergunta, resposta) }] }),
     });
     if (!r.ok) { console.error('[sugestoes]', r.status, (await r.text().catch(() => '')).slice(0, 200)); return []; }
     const j = (await r.json()) as { choices?: { message?: { content?: unknown } }[] };
     const c = j.choices?.[0]?.message?.content;
     const texto = typeof c === 'string' ? c : Array.isArray(c) ? c.map((x: { text?: string }) => x.text ?? '').join('') : '';
-    return lerSugestoes(texto);
+    const lista = lerSugestoes(texto);
+    if (!lista.length) console.error('[sugestoes] sem perguntas na resposta do modelo:', texto.slice(0, 200));
+    return lista;
   } catch (e) { console.error('[sugestoes]', (e as Error).message); return []; }
 }

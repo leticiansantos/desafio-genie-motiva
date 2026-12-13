@@ -1,6 +1,6 @@
 # Desafio Genie Motiva
 
-App do **Desafio Genie** da Motiva: cada pessoa se cadastra, faz perguntas ao **Genie One** com o próprio login, diz se os dados foram úteis e sobe num ranking de duas etapas. Os **200 primeiros** do ranking ganham a camiseta, e a participação nas **duas etapas é obrigatória**.
+App do **Desafio Genie** da Motiva: cada pessoa se cadastra, faz perguntas ao **Genie One** com o próprio login, diz se os dados foram úteis e sobe num ranking de duas etapas. **Não há brinde:** o reconhecimento são os **badges** no próprio app e o ranking. Alguns badges e o nível Ouro só saem na **Etapa 2**, para as pessoas voltarem em janeiro.
 
 A instalação acontece **dentro do workspace**, por um Git folder e um job do bundle. Nada roda na máquina de quem instala.
 
@@ -46,7 +46,7 @@ Os campos do job valem mais que o arquivo.
 |---|---|
 | Schema `motiva_geral` com 6 tabelas públicas | Dados oficiais e públicos da Motiva, para as sugestões de perguntas |
 | Genie space "Motiva em números (informações públicas)" | Agente sobre essas tabelas, que o Genie One também usa |
-| Projeto Lakebase | Cadastro, perguntas, feedback, destaques e pontos |
+| Projeto Lakebase | Cadastro, perguntas, feedback, destaques e pontos (os badges saem desses dados) |
 | App `desafio-genie-motiva` | Chat pelo Genie One com o token da pessoa (OBO), ranking e tela dos embaixadores |
 | Permissões | Participantes e embaixadores no app, no agente e no warehouse; leitura dos dados públicos |
 
@@ -62,3 +62,22 @@ Regras gerais:
 - Pergunta repetida não pontua.
 - Só contam as respostas do Genie One na conta da própria pessoa.
 - Em caso de empate, fica à frente quem chegou antes ao total.
+
+## Badges
+
+Não há brinde: os badges ficam no perfil de cada pessoa e aparecem no ranking. Só contam as perguntas que pontuam.
+
+| Badge | Como ganha |
+|---|---|
+| 🌱 Primeira pergunta | A primeira pergunta que pontua |
+| 🔍 Explorador(a) | 10 perguntas que pontuam |
+| 🎯 Pergunta certeira | Uma pergunta com os 4 critérios: período, métrica, recorte e foco |
+| 🧠 Mestre das perguntas | 10 perguntas com 3 ou mais critérios |
+| 💬 Voz dos dados | Dizer se os dados foram úteis em 10 respostas |
+| 🧭 Aprofundador(a) · *Etapa 2* | 3 perguntas seguidas na mesma conversa |
+| 📅 Constância · *Etapa 2* | Perguntar em 5 dias diferentes |
+| ⭐ Destaque · *Etapa 2* | Uma pergunta escolhida pelos embaixadores |
+| 🏁 Duas etapas | Perguntar na Etapa 1 e voltar na Etapa 2 |
+| 🥉 Bronze · 🥈 Prata · 🥇 Ouro | 100, 250 e 500 pontos; o Ouro também exige o badge Duas etapas |
+
+Na tela dos embaixadores, o CSV **Pontos e badges** lista cada pessoa com o nível e os badges conquistados.

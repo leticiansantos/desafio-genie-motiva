@@ -23,8 +23,27 @@ export const PONTOS = {
 /** Questions that score per person per day (the others are answered, but do not score). */
 export const LIMITE_DIA = 5;
 export const META_ETAPA1 = 10;
-/** T-shirt for the first N of the ranking (with at least one question in each stage). */
-export const CAMISETAS = 200;
+/**
+ * Badges: the only reward of the challenge (no prize). Earned from scored questions only (repeated questions, the daily limit
+ * and days off the stages do not count). Some open only in stage 2, and Gold needs both stages: that brings people back in January.
+ * `etapa` 2 = only stage 2 questions count; `meta` = how much of the measure earns the badge.
+ */
+export type BadgeId = 'primeira' | 'explorador' | 'certeira' | 'mestre' | 'voz' | 'aprofundador' | 'constancia' | 'destaque' | 'duasEtapas' | 'bronze' | 'prata' | 'ouro';
+export interface Badge { id: BadgeId; emoji: string; nome: string; curto: string; como: string; meta: number; etapa?: 2; grupo: 'perguntas' | 'etapa2' | 'nivel' }
+export const BADGES: readonly Badge[] = [
+  { id: 'primeira', curto: 'Primeira', emoji: '🌱', nome: 'Primeira pergunta', como: 'Faça a primeira pergunta que pontua', meta: 1, grupo: 'perguntas' },
+  { id: 'explorador', curto: 'Explorador', emoji: '🔍', nome: 'Explorador(a)', como: '10 perguntas que pontuam', meta: 10, grupo: 'perguntas' },
+  { id: 'certeira', curto: 'Certeira', emoji: '🎯', nome: 'Pergunta certeira', como: 'Uma pergunta com os 4 critérios: período, métrica, recorte e foco', meta: 1, grupo: 'perguntas' },
+  { id: 'mestre', curto: 'Mestre', emoji: '🧠', nome: 'Mestre das perguntas', como: '10 perguntas com 3 ou mais critérios', meta: 10, grupo: 'perguntas' },
+  { id: 'voz', curto: 'Voz dos dados', emoji: '💬', nome: 'Voz dos dados', como: 'Diga se os dados foram úteis em 10 respostas', meta: 10, grupo: 'perguntas' },
+  { id: 'aprofundador', curto: 'Aprofunda', emoji: '🧭', nome: 'Aprofundador(a)', como: 'Na Etapa 2, 3 perguntas seguidas na mesma conversa', meta: 3, etapa: 2, grupo: 'etapa2' },
+  { id: 'constancia', curto: 'Constância', emoji: '📅', nome: 'Constância', como: 'Na Etapa 2, pergunte em 5 dias diferentes', meta: 5, etapa: 2, grupo: 'etapa2' },
+  { id: 'destaque', curto: 'Destaque', emoji: '⭐', nome: 'Destaque', como: 'Na Etapa 2, uma pergunta escolhida pelos embaixadores', meta: 1, etapa: 2, grupo: 'etapa2' },
+  { id: 'duasEtapas', curto: '2 etapas', emoji: '🏁', nome: 'Duas etapas', como: 'Pergunte na Etapa 1 e volte para perguntar na Etapa 2', meta: 2, grupo: 'etapa2' },
+  { id: 'bronze', curto: 'Bronze', emoji: '🥉', nome: 'Nível Bronze', como: '100 pontos', meta: 100, grupo: 'nivel' },
+  { id: 'prata', curto: 'Prata', emoji: '🥈', nome: 'Nível Prata', como: '250 pontos', meta: 250, grupo: 'nivel' },
+  { id: 'ouro', curto: 'Ouro', emoji: '🥇', nome: 'Nível Ouro', como: '500 pontos e o badge Duas etapas', meta: 500, grupo: 'nivel' },
+];
 
 export interface Datas { etapa1Inicio: string; etapa1Fim: string; etapa2Inicio: string; etapa2Fim: string }
 
