@@ -38,7 +38,7 @@ export function Ranking({ me }: { me: Me }) {
                 <div className={`flex items-center gap-3 px-4 py-2 text-sm ${l.eu ? 'bg-[var(--brand-soft)] font-medium' : ''}`}>
                   <span className="w-8 tabular-nums text-muted-foreground">{l.posicao}º</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{l.nome}{l.eu ? ' (você)' : ''} <span className="text-xs text-muted-foreground">· {l.area}</span></span>
+                    <span className="block truncate">{l.nome}{l.eu ? ' (você)' : ''}</span>
                     {l.alcancadoEm && <span className="block text-[11px] font-normal text-muted-foreground">{chegou(l.alcancadoEm)}</span>}
                   </span>
                   <span className="hidden max-w-[40%] truncate text-sm sm:inline" title={BADGES.filter((b) => l.badges.includes(b.id)).map((b) => b.nome).join(', ')}>

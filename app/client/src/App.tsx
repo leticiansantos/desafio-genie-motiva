@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Skeleton } from '@databricks/appkit-ui/react';
 import type { Me } from '../../shared/tipos';
 import { get } from './api';
-import { Cadastro } from './pages/Cadastro';
 import { Perguntar } from './pages/Perguntar';
 import { Ranking } from './pages/Ranking';
 import { Embaixadores } from './pages/Embaixadores';
@@ -28,7 +27,6 @@ export default function App() {
     </Moldura>
   );
   if (!me) return <Moldura><div className="mx-auto max-w-2xl space-y-3"><Skeleton className="h-24" /><Skeleton className="h-96" /></div></Moldura>;
-  if (!me.participante) return <Moldura><Cadastro me={me} onPronto={carregar} /></Moldura>;
 
   const abas: { id: Aba; rotulo: string }[] = [
     { id: 'perguntar', rotulo: 'Perguntar' },

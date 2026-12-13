@@ -18,6 +18,10 @@ export const DDL = [
   `CREATE TABLE IF NOT EXISTS ${S}.feedback (message_id TEXT PRIMARY KEY REFERENCES ${S}.pergunta(message_id), email TEXT NOT NULL, util BOOLEAN NOT NULL, comentario TEXT, criado_em TIMESTAMPTZ NOT NULL DEFAULT now(), atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now())`,
   // Written feedback may come without the yes/no answer.
   `ALTER TABLE ${S}.feedback ALTER COLUMN util DROP NOT NULL`,
+  // No sign-up any more: the first access registers the person (area and consent are no longer asked).
+  `ALTER TABLE ${S}.participante ALTER COLUMN area DROP NOT NULL`,
+  `ALTER TABLE ${S}.participante ALTER COLUMN consentimento_em DROP NOT NULL`,
+  `ALTER TABLE ${S}.participante ADD COLUMN IF NOT EXISTS ultimo_acesso TIMESTAMPTZ`,
   `CREATE TABLE IF NOT EXISTS ${S}.destaque (message_id TEXT PRIMARY KEY REFERENCES ${S}.pergunta(message_id), marcado_por TEXT NOT NULL, criado_em TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `CREATE TABLE IF NOT EXISTS ${S}.embaixador (email TEXT PRIMARY KEY, criado_em TIMESTAMPTZ NOT NULL DEFAULT now())`,
 ];

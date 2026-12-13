@@ -26,20 +26,29 @@ export function MeusBadges({ me, compacto = false }: { me: Me; compacto?: boolea
         <span className="text-xs text-muted-foreground tabular-nums">{ganhos.size} de {BADGES.length}</span>
       </div>
       <ul className="grid grid-cols-4 gap-1.5">
-        {BADGES.map((b) => {
+        {BADGES.map((b, i) => {
           const ok = ganhos.has(b.id);
           const p = me.placar?.badges[b.id];
           const fechado = b.grupo === 'etapa2' && b.id !== 'duasEtapas' && antesEtapa2;
+          // The balloon opens toward the inside of the card: left on the first column, right on the last.
+          const lado = i % 4 === 0 ? 'left-0' : i % 4 === 3 ? 'right-0' : 'left-1/2 -translate-x-1/2';
+          const situacao = ok ? 'Conquistado ✓' : fechado ? `Abre em ${diaMes(me.datas.etapa2Inicio)}` : `Progresso: ${p?.atual ?? 0} de ${b.meta}`;
           return (
-            <li key={b.id} title={`${b.nome}: ${b.como}`} className={`flex flex-col items-center rounded-lg border px-1 py-1.5 text-center ${ok ? 'border-[var(--brand)]/40 bg-[var(--brand-soft)]/50' : ''}`}>
+            <li key={b.id} tabIndex={0} aria-label={`${b.nome}. ${b.como}. ${situacao}`}
+              className={`group relative flex cursor-help flex-col items-center rounded-lg border px-1 py-1.5 text-center outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${ok ? 'border-[var(--brand)]/40 bg-[var(--brand-soft)]/50' : 'hover:border-[var(--brand)]/40'}`}>
               <span className={`text-xl leading-none ${ok ? '' : 'opacity-30 grayscale'}`} aria-hidden>{b.emoji}</span>
               <span className="mt-1 w-full truncate text-[10px] leading-tight">{b.curto}</span>
               <span className="text-[10px] leading-tight tabular-nums text-muted-foreground">{ok ? '✓' : fechado ? 'jan' : `${p?.atual ?? 0}/${b.meta}`}</span>
+              <span role="tooltip" className={`pointer-events-none invisible absolute bottom-full z-20 mb-1.5 w-52 rounded-lg bg-[#1d1240] px-3 py-2 text-left text-[12px] leading-snug text-white opacity-0 shadow-lg transition-opacity duration-100 group-hover:visible group-hover:opacity-100 group-focus:visible group-focus:opacity-100 ${lado}`}>
+                <span className="block font-semibold">{b.emoji} {b.nome}</span>
+                <span className="mt-0.5 block text-white/90">{b.como}</span>
+                <span className={`mt-1 block text-[11px] ${ok ? 'text-emerald-300' : 'text-white/70'}`}>{situacao}</span>
+              </span>
             </li>
           );
         })}
       </ul>
-      <p className="mt-2 text-[11px] leading-snug text-muted-foreground">{antesEtapa2 ? `Os badges da Etapa 2 e o Ouro abrem em ${diaMes(me.datas.etapa2Inicio)}: volte para conquistar.` : 'Passe o mouse para ver como ganhar cada um.'}</p>
+      <p className="mt-2 text-[11px] leading-snug text-muted-foreground">{antesEtapa2 ? `Passe o mouse num badge para ver como ganhar. Os da Etapa 2 e o Ouro abrem em ${diaMes(me.datas.etapa2Inicio)}.` : 'Passe o mouse num badge para ver como ganhar.'}</p>
     </section>
   );
   return (

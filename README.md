@@ -1,6 +1,6 @@
 # Desafio Genie Motiva
 
-App do **Desafio Genie** da Motiva: cada pessoa se cadastra, faz perguntas ao **Genie One** com o próprio login, diz se os dados foram úteis e sobe num ranking de duas etapas. **Não há brinde:** o reconhecimento são os **badges** no próprio app e o ranking. Alguns badges e o nível Ouro só saem na **Etapa 2**, para as pessoas voltarem em janeiro.
+App do **Desafio Genie** da Motiva: cada pessoa entra com o próprio login, **sem cadastro**, faz perguntas ao **Genie One**, diz se os dados foram úteis e sobe num ranking de duas etapas. **Não há brinde:** o reconhecimento são os **badges** no próprio app e o ranking. Alguns badges e o nível Ouro só saem na **Etapa 2**, para as pessoas voltarem em janeiro.
 
 A instalação acontece **dentro do workspace**, por um Git folder e um job do bundle. Nada roda na máquina de quem instala.
 
@@ -46,7 +46,7 @@ Os campos do job valem mais que o arquivo.
 |---|---|
 | Schema `motiva_geral` com 6 tabelas públicas | Dados oficiais e públicos da Motiva, para as sugestões de perguntas |
 | Genie space "Motiva em números (informações públicas)" | Agente sobre essas tabelas, que o Genie One também usa |
-| Projeto Lakebase | Cadastro, perguntas, feedback, destaques e pontos (os badges saem desses dados) |
+| Projeto Lakebase | Acessos, perguntas, feedback, destaques e pontos (os badges saem desses dados) |
 | App `desafio-genie-motiva` | Chat pelo Genie One com o token da pessoa (OBO), ranking e tela dos embaixadores |
 | Permissões | Participantes e embaixadores no app, no agente e no warehouse; leitura dos dados públicos |
 
@@ -80,4 +80,4 @@ Não há brinde: os badges ficam no perfil de cada pessoa e aparecem no ranking.
 | 🏁 Duas etapas | Perguntar na Etapa 1 e voltar na Etapa 2 |
 | 🥉 Bronze · 🥈 Prata · 🥇 Ouro | 100, 250 e 500 pontos; o Ouro também exige o badge Duas etapas |
 
-Na tela dos embaixadores, o CSV **Pontos e badges** lista cada pessoa com o nível e os badges conquistados.
+Na aba **Embaixadores** ficam os usuários únicos no total, em dezembro e em janeiro (só quem fez pergunta), as perguntas por mês, os participantes separados entre quem perguntou pelo app e quem só acessou, e as perguntas com filtros e destaques. O CSV **Pontos e badges** lista cada pessoa com o nível e os badges conquistados.

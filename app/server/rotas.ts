@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { avaliarPergunta } from '../shared/qualidadePergunta';
 import { BADGES, DATAS_PADRAO, diaSP, etapaDoDia, LIMITE_DIA, normalizar, type Datas } from '../shared/regras';
 import type { LinhaRanking, Me, MinhaPergunta, PerguntaAdmin, Ranking, RespostaPerguntar, ResumoAdmin, Sugestoes } from '../shared/tipos';
+import { nomeDoEmail, resumirParticipantes } from './participantes';
 import { bancoPronto, SCHEMA as S, type Banco } from './db';
 import { ErroGenieOne, type RespostaGenieOne } from './genieOne';
 import { ehEmbaixador, emailDe, embaixadoresApp, ErroHttp, tokenDe } from './identidade';
@@ -43,7 +44,6 @@ export interface Deps {
   sugerir?: (token: string, pergunta: string, resposta: string) => Promise<string[]>;
 }
 
-const Cadastro = z.object({ nome: z.string().trim().min(2).max(120), area: z.string().trim().min(2).max(80), consentimento: z.literal(true) });
 const Pergunta = z.object({ pergunta: z.string().trim().min(3).max(2000), conversaId: z.string().trim().max(200).optional() });
 const Feedback = z.object({ messageId: z.string().min(1).max(100), util: z.boolean().optional(), comentario: z.string().trim().max(500).optional() })
   .refine((f) => f.util !== undefined || Boolean(f.comentario), 'Diga se os dados foram úteis ou escreva um comentário.');
@@ -73,7 +73,7 @@ export function criarRotas(d: Deps): Router {
       d.db.query(`SELECT message_id, criado_em FROM ${S}.feedback`),
       d.db.query(`SELECT message_id FROM ${S}.destaque`),
     ]);
-    const pessoas = p.rows.map((x) => ({ email: String(x.email), nome: String(x.nome), area: String(x.area), criado_em: new Date(x.criado_em as string) }));
+    const pessoas = p.rows.map((x) => ({ email: String(x.email), nome: String(x.nome), area: typeof x.area === 'string' ? x.area : '', criado_em: new Date(x.criado_em as string) }));
     const perguntas: PerguntaPontos[] = q.rows.map((x) => ({ message_id: String(x.message_id), email: String(x.email), conversation_id: String(x.conversation_id), texto_norm: String(x.texto_norm), criterios: Number(x.criterios) || 0, criada_em: new Date(x.criada_em as string) }));
     const feedbacks = new Map(f.rows.map((x) => [String(x.message_id), new Date(x.criado_em as string)]));
     const res = calcular(pessoas, perguntas, feedbacks, new Set(ds.rows.map((x) => String(x.message_id))), d.datas, diaSP(agora()));
@@ -83,15 +83,22 @@ export function criarRotas(d: Deps): Router {
 
   const rodar = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) => { fn(req, res).catch(next); };
   r.use((_req, res, next) => { if (!bancoPronto()) { res.status(503).json({ error: 'O app está iniciando. Tente de novo em instantes.' }); return; } next(); });
-  const participante = async (email: string) => (await d.db.query(`SELECT nome, area FROM ${S}.participante WHERE email = $1`, [email])).rows[0];
+  // The login is the person: the first access registers her (name from the e-mail); later ones update the last access.
+  const registrar = async (email: string): Promise<{ nome: string }> => {
+    const r = await d.db.query(`INSERT INTO ${S}.participante (email, nome, ultimo_acesso) VALUES ($1, $2, now())
+      ON CONFLICT (email) DO UPDATE SET ultimo_acesso = now() RETURNING nome, (xmax = 0) AS novo`, [email, nomeDoEmail(email)]);
+    if (r.rows[0]?.novo) limpar();
+    const nome = r.rows[0]?.nome;
+    return { nome: typeof nome === 'string' && nome ? nome : nomeDoEmail(email) };
+  };
   const soEmbaixador = (req: Request) => { const e = emailDe(req); if (!ehEmbaixador(e)) throw new ErroHttp(403, 'Área dos embaixadores.'); return e; };
 
   r.get('/me', rodar(async (req, res) => {
     const email = emailDe(req);
-    const p = await participante(email);
+    const p = await registrar(email);
     const hoje = diaSP(agora());
-    const me: Me = { email, embaixador: ehEmbaixador(email), empresa: d.config.empresa, areas: d.config.areas, sugestoes: d.config.sugestoes, datas: d.datas, hoje, etapa: etapaDoDia(hoje, d.datas), participante: p ? { nome: String(p.nome), area: String(p.area) } : null, placar: null };
-    if (p) {
+    const me: Me = { email, embaixador: ehEmbaixador(email), empresa: d.config.empresa, sugestoes: d.config.sugestoes, datas: d.datas, hoje, etapa: etapaDoDia(hoje, d.datas), participante: p, placar: null };
+    {
       const { res: rr } = await placar();
       const l = rr.linhas.find((x) => x.email === email);
       const minhas = (await d.db.query(`SELECT message_id, criada_em FROM ${S}.pergunta WHERE email = $1 AND criada_em > now() - interval '2 days'`, [email])).rows;
@@ -101,17 +108,6 @@ export function criarRotas(d: Deps): Router {
     res.json(me);
   }));
 
-  r.post('/cadastro', rodar(async (req, res) => {
-    const email = emailDe(req);
-    const b = Cadastro.safeParse(req.body);
-    if (!b.success) throw new ErroHttp(400, 'Preencha nome, área e o consentimento.');
-    if (!d.config.areas.includes(b.data.area)) throw new ErroHttp(400, 'Escolha uma área da lista.');
-    await d.db.query(`INSERT INTO ${S}.participante (email, nome, area, consentimento_em) VALUES ($1, $2, $3, now())
-      ON CONFLICT (email) DO UPDATE SET nome = EXCLUDED.nome, area = EXCLUDED.area`, [email, b.data.nome, b.data.area]);
-    limpar();
-    res.json({ ok: true });
-  }));
-
   // The server asks Genie One with the person's token and records the question only when Genie One answers.
   // No id comes from the browser: a conversaId only continues a conversation this server returned to the same person.
   r.post('/perguntar', rodar(async (req, res) => {
@@ -119,7 +115,7 @@ export function criarRotas(d: Deps): Router {
     const b = Pergunta.safeParse(req.body);
     if (!b.success) throw new ErroHttp(400, 'Escreva uma pergunta de 3 a 2000 caracteres.');
     const token = tokenDe(req);
-    if (!(await participante(email))) throw new ErroHttp(409, 'Faça o cadastro antes de perguntar.');
+    await registrar(email);
     const pedida = b.data.conversaId;
     const dona = pedida ? (await d.db.query(`SELECT email FROM ${S}.pergunta WHERE conversation_id = $1 LIMIT 1`, [pedida])).rows[0] : undefined;
     const conversa = dona && String(dona.email) === email ? pedida : undefined;
@@ -196,7 +192,7 @@ export function criarRotas(d: Deps): Router {
     res.json({ perguntas: lista, limiteDia: LIMITE_DIA });
   }));
 
-  const linhaPublica = (l: Linha, email: string): LinhaRanking => ({ posicao: l.posicao, nome: l.nome, area: l.area, total: l.total, etapa1: l.etapa1, etapa2: l.etapa2, badges: BADGES.filter((b) => l.badges[b.id].conquistado).map((b) => b.id), eu: l.email === email, alcancadoEm: l.alcancadoEm });
+  const linhaPublica = (l: Linha, email: string): LinhaRanking => ({ posicao: l.posicao, nome: l.nome, total: l.total, etapa1: l.etapa1, etapa2: l.etapa2, badges: BADGES.filter((b) => l.badges[b.id].conquistado).map((b) => b.id), eu: l.email === email, alcancadoEm: l.alcancadoEm });
   r.get('/ranking', rodar(async (req, res) => {
     const email = emailDe(req);
     const { res: rr } = await placar();
@@ -206,14 +202,21 @@ export function criarRotas(d: Deps): Router {
   }));
 
   // ---------- ambassadors ----------
+  // Who opened the app (by login), who asked through it and who did not, the questions of December and January and the feedback.
   r.get('/admin/resumo', rodar(async (req, res) => {
     soEmbaixador(req);
-    const { rows } = await d.db.query(`SELECT p.area, count(DISTINCT p.email)::int AS pessoas, count(q.message_id)::int AS perguntas,
-      count(*) FILTER (WHERE f.util)::int AS uteis, count(*) FILTER (WHERE f.util = false)::int AS nao_uteis
-      FROM ${S}.participante p LEFT JOIN ${S}.pergunta q ON q.email = p.email LEFT JOIN ${S}.feedback f ON f.message_id = q.message_id GROUP BY p.area ORDER BY perguntas DESC`);
-    const porArea = rows.map((x) => ({ area: String(x.area), pessoas: Number(x.pessoas), perguntas: Number(x.perguntas), uteis: Number(x.uteis), naoUteis: Number(x.nao_uteis) }));
-    const soma = (k: 'pessoas' | 'perguntas' | 'uteis' | 'naoUteis') => porArea.reduce((a, b) => a + b[k], 0);
-    const out: ResumoAdmin = { pessoas: soma('pessoas'), perguntas: soma('perguntas'), comFeedback: soma('uteis') + soma('naoUteis'), uteis: soma('uteis'), naoUteis: soma('naoUteis'), porArea };
+    const [a, q, f, { res: rr }] = await Promise.all([
+      d.db.query(`SELECT email, nome, criado_em, ultimo_acesso FROM ${S}.participante`),
+      d.db.query(`SELECT email, criada_em FROM ${S}.pergunta`),
+      d.db.query(`SELECT count(*) FILTER (WHERE util)::int AS uteis, count(*) FILTER (WHERE util = false)::int AS nao_uteis FROM ${S}.feedback`),
+      placar(),
+    ]);
+    const pontos = new Map(rr.linhas.map((l) => [l.email, { total: l.total, badges: BADGES.filter((b) => l.badges[b.id].conquistado).length }]));
+    const base = resumirParticipantes(
+      a.rows.map((x) => ({ email: String(x.email), nome: String(x.nome), criado_em: new Date(x.criado_em as string), ultimo_acesso: x.ultimo_acesso ? new Date(x.ultimo_acesso as string) : null })),
+      q.rows.map((x) => ({ email: String(x.email), criada_em: new Date(x.criada_em as string) })), pontos);
+    const uteis = Number(f.rows[0]?.uteis ?? 0), naoUteis = Number(f.rows[0]?.nao_uteis ?? 0);
+    const out: ResumoAdmin = { ...base, comFeedback: uteis + naoUteis, uteis, naoUteis };
     res.json(out);
   }));
 
@@ -221,10 +224,10 @@ export function criarRotas(d: Deps): Router {
     soEmbaixador(req);
     const filtro = typeof req.query.filtro === 'string' ? req.query.filtro : '';
     const onde = filtro === 'uteis' ? 'WHERE f.util' : filtro === 'nao-uteis' ? 'WHERE f.util = false' : filtro === 'sem-feedback' ? 'WHERE f.message_id IS NULL' : filtro === 'destaques' ? 'WHERE dq.message_id IS NOT NULL' : filtro === 'comentarios' ? "WHERE coalesce(f.comentario, '') <> ''" : '';
-    const { rows } = await d.db.query(`SELECT q.message_id, p.nome, p.email, p.area, q.texto, q.criada_em, q.criterios, f.util, f.comentario, (dq.message_id IS NOT NULL) AS destaque
+    const { rows } = await d.db.query(`SELECT q.message_id, p.nome, p.email, q.texto, q.criada_em, q.criterios, f.util, f.comentario, (dq.message_id IS NOT NULL) AS destaque
       FROM ${S}.pergunta q JOIN ${S}.participante p ON p.email = q.email LEFT JOIN ${S}.feedback f ON f.message_id = q.message_id LEFT JOIN ${S}.destaque dq ON dq.message_id = q.message_id
       ${onde} ORDER BY q.criada_em DESC LIMIT 300`);
-    const lista: PerguntaAdmin[] = rows.map((x) => { const criada = new Date(x.criada_em as string); return { messageId: String(x.message_id), nome: String(x.nome), email: String(x.email), area: String(x.area), texto: String(x.texto), criadaEm: criada.toISOString(), criterios: Number(x.criterios), util: x.util == null ? null : Boolean(x.util), comentario: (x.comentario as string | null) ?? null, destaque: Boolean(x.destaque), etapa: etapaDoDia(diaSP(criada), d.datas) }; });
+    const lista: PerguntaAdmin[] = rows.map((x) => { const criada = new Date(x.criada_em as string); return { messageId: String(x.message_id), nome: String(x.nome), email: String(x.email), texto: String(x.texto), criadaEm: criada.toISOString(), criterios: Number(x.criterios), util: x.util == null ? null : Boolean(x.util), comentario: (x.comentario as string | null) ?? null, destaque: Boolean(x.destaque), etapa: etapaDoDia(diaSP(criada), d.datas) }; });
     res.json({ perguntas: lista });
   }));
 
@@ -247,11 +250,11 @@ export function criarRotas(d: Deps): Router {
     const nivel = (l: Linha) => (l.badges.ouro.conquistado ? 'Ouro' : l.badges.prata.conquistado ? 'Prata' : l.badges.bronze.conquistado ? 'Bronze' : '');
     const linhas = rr.linhas.filter((l) => l.total > 0).map((l) => {
       const ganhos = BADGES.filter((b) => b.grupo !== 'nivel' && l.badges[b.id].conquistado).map((b) => b.nome);
-      return [l.posicao, l.nome, l.email, l.area, l.total, l.etapa1, l.etapa2, nivel(l), ganhos.length, ganhos.join(', ')].map(csvCel).join(';');
+      return [l.posicao, l.nome, l.email, l.total, l.etapa1, l.etapa2, nivel(l), ganhos.length, ganhos.join(', ')].map(csvCel).join(';');
     });
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="badges.csv"');
-    res.send(`${String.fromCharCode(0xfeff)}posicao;nome;email;area;pontos;etapa1;etapa2;nivel;badges;lista\n${linhas.join('\n')}\n`);
+    res.send(`${String.fromCharCode(0xfeff)}posicao;nome;email;pontos;etapa1;etapa2;nivel;badges;lista\n${linhas.join('\n')}\n`);
   }));
 
   r.post('/admin/embaixadores', rodar(async (req, res) => {
