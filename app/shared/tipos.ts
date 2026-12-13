@@ -22,7 +22,7 @@ export interface MinhaPergunta { messageId: string; conversationId: string; text
 export interface LinhaRanking { posicao: number; nome: string; total: number; etapa1: number; etapa2: number; badges: BadgeId[]; eu: boolean; alcancadoEm: string | null }
 export interface Ranking { linhas: LinhaRanking[]; eu: LinhaRanking | null; pessoas: number }
 
-export interface PerguntaAdmin { messageId: string; nome: string; email: string; texto: string; criadaEm: string; criterios: number; util: boolean | null; comentario: string | null; destaque: boolean; etapa: 0 | 1 | 2 }
+export interface PerguntaAdmin { messageId: string; nome: string; email: string; texto: string; criadaEm: string; criterios: number; util: boolean | null; comentario: string | null; destaque: boolean; /** Same text as a highlighted question of someone else: highlighted automatically. */ destaqueAuto: boolean; etapa: 0 | 1 | 2 }
 /** Ambassadors: one person who opened the app (registered by the login). */
 export interface ParticipanteAdmin { email: string; nome: string; primeiroAcesso: string; ultimoAcesso: string; perguntas: number; perguntasDez: number; perguntasJan: number; ultimaPergunta: string | null; pontos: number; badges: number }
 export interface ParticipantesAdmin { usuariosApp: number; comPergunta: number; semPergunta: number; usuariosDez: number; usuariosJan: number; perguntas: number; perguntasDez: number; perguntasJan: number; pessoas: ParticipanteAdmin[] }

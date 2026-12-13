@@ -96,13 +96,39 @@ export function Embaixadores() {
                     {q.util === true ? ' · 👍 útil' : q.util === false ? ' · 👎 não útil' : ''}</p>
                   {q.comentario && <p className="mt-1 rounded bg-muted px-2 py-1 text-xs">“{q.comentario}”</p>}
                 </div>
-                <Button size="sm" variant={q.destaque ? 'default' : 'outline'} className="h-7 shrink-0" onClick={() => void marcar(q)} title="O destaque vale +50 na Etapa 2">{q.destaque ? '★ Destaque' : '☆ Destacar'}</Button>
+                <BotaoDestaque q={q} onClick={() => void marcar(q)} />
               </li>
             ))}
           </ul>
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * Highlight button with a balloon on hover/focus. The balloon is fixed to the screen: the questions list scrolls inside its
+ * box, which would cut a balloon positioned inside it.
+ */
+function BotaoDestaque({ q, onClick }: { q: PerguntaAdmin; onClick: () => void }) {
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
+  // Below the button, or above it when the button is near the bottom of the screen.
+  const abrir = (el: HTMLElement) => { const r = el.getBoundingClientRect(); const right = window.innerWidth - r.right; setPos(r.bottom + 140 > window.innerHeight ? { bottom: window.innerHeight - r.top + 6, right } : { top: r.bottom + 6, right }); };
+  const id = `dica-${q.messageId}`;
+  return (
+    <span className="shrink-0" onMouseEnter={(e) => abrir(e.currentTarget)} onMouseLeave={() => setPos(null)} onFocus={(e) => abrir(e.currentTarget)} onBlur={() => setPos(null)}>
+      {q.destaqueAuto
+        ? <span tabIndex={0} aria-describedby={id} className="inline-flex h-7 items-center rounded-md border border-[var(--brand)]/50 bg-[var(--brand-soft)] px-2.5 text-xs font-medium text-[var(--brand-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]">★ Destaque automático</span>
+        : <Button size="sm" variant={q.destaque ? 'default' : 'outline'} className="h-7" onClick={onClick} aria-describedby={id}>{q.destaque ? '★ Destaque' : '☆ Destacar'}</Button>}
+      <span id={id} role="tooltip" style={pos ?? undefined}
+        className={`pointer-events-none fixed z-50 w-64 rounded-lg bg-[#1d1240] px-3 py-2 text-left text-[12px] leading-snug text-white shadow-lg ${pos ? '' : 'sr-only'}`}>
+        <span className="block font-semibold">⭐ {q.destaqueAuto ? 'Destaque automático' : q.destaque ? 'Pergunta destacada' : 'Destacar esta pergunta'}</span>
+        <span className="mt-0.5 block text-white/90">{q.destaqueAuto
+          ? <>Outra pessoa fez a mesma pergunta e ela foi destacada: esta ganha o destaque também, com <b>+50 pontos</b> e o badge ⭐ Destaque.</>
+          : <>Marque quando a pergunta for boa e relevante. Quem fez ganha <b>+50 pontos</b> e o badge ⭐ Destaque. Quem fizer a mesma pergunta ganha o destaque automaticamente.</>}</span>
+        <span className="mt-1 block text-[11px] text-white/70">{q.destaqueAuto ? 'Para tirar, tire o destaque da pergunta original.' : q.etapa === 2 ? (q.destaque ? 'Clique de novo para tirar o destaque (e o automático das iguais).' : 'Pergunta da Etapa 2: vale os +50 pontos.') : 'Os +50 pontos e o badge valem para perguntas da Etapa 2 (a partir de 05/01).'}</span>
+      </span>
+    </span>
   );
 }
 

@@ -22,7 +22,7 @@ function Regras({ me }: { me: Me }) {
       </ul>
       <p className="mt-3 text-[12px] leading-snug text-muted-foreground">Pergunta repetida não pontua. Só contam as respostas do Genie na sua conta.</p>
       <p className="mt-1 text-[12px] leading-snug text-muted-foreground">Empate: fica à frente quem chegou antes ao total</p>
-      <p className="mt-1 text-[12px] leading-snug text-muted-foreground">Não há brinde: o reconhecimento são os badges e o ranking. Os pontos dão os níveis Bronze (100), Prata (250) e Ouro (500, com as duas etapas).</p>
+      <p className="mt-1 text-[12px] leading-snug text-muted-foreground">O reconhecimento são os badges e o ranking. Os pontos dão os níveis Bronze (100), Prata (250) e Ouro (500, com as duas etapas).</p>
     </div>
   );
 }

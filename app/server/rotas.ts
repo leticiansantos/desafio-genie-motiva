@@ -184,7 +184,7 @@ export function criarRotas(d: Deps): Router {
 
   r.get('/minhas-perguntas', rodar(async (req, res) => {
     const email = emailDe(req);
-    const { rows } = await d.db.query(`SELECT q.message_id, q.conversation_id, q.texto, q.criada_em, q.criterios, f.util, f.comentario, (dq.message_id IS NOT NULL) AS destaque
+    const { rows } = await d.db.query(`SELECT q.message_id, q.conversation_id, q.texto, q.criada_em, q.criterios, f.util, f.comentario, (dq.message_id IS NOT NULL OR EXISTS (SELECT 1 FROM ${S}.destaque d2 JOIN ${S}.pergunta q2 ON q2.message_id = d2.message_id WHERE q2.texto_norm = q.texto_norm)) AS destaque
       FROM ${S}.pergunta q LEFT JOIN ${S}.feedback f USING (message_id) LEFT JOIN ${S}.destaque dq USING (message_id) WHERE q.email = $1 ORDER BY q.criada_em DESC LIMIT 200`, [email]);
     const { res: rr } = await placar();
     const vazio = { etapa: 0 as const, conta: false, motivo: 'fora' as const, total: 0, base: 0, qualidade: 0, feedback: 0, aprofundamento: 0, destaque: 0 };
@@ -223,11 +223,12 @@ export function criarRotas(d: Deps): Router {
   r.get('/admin/perguntas', rodar(async (req, res) => {
     soEmbaixador(req);
     const filtro = typeof req.query.filtro === 'string' ? req.query.filtro : '';
-    const onde = filtro === 'uteis' ? 'WHERE f.util' : filtro === 'nao-uteis' ? 'WHERE f.util = false' : filtro === 'sem-feedback' ? 'WHERE f.message_id IS NULL' : filtro === 'destaques' ? 'WHERE dq.message_id IS NOT NULL' : filtro === 'comentarios' ? "WHERE coalesce(f.comentario, '') <> ''" : '';
-    const { rows } = await d.db.query(`SELECT q.message_id, p.nome, p.email, q.texto, q.criada_em, q.criterios, f.util, f.comentario, (dq.message_id IS NOT NULL) AS destaque
+    const onde = filtro === 'uteis' ? 'WHERE f.util' : filtro === 'nao-uteis' ? 'WHERE f.util = false' : filtro === 'sem-feedback' ? 'WHERE f.message_id IS NULL' : filtro === 'destaques' ? `WHERE dq.message_id IS NOT NULL OR EXISTS (SELECT 1 FROM ${S}.destaque d2 JOIN ${S}.pergunta q2 ON q2.message_id = d2.message_id WHERE q2.texto_norm = q.texto_norm)` : filtro === 'comentarios' ? "WHERE coalesce(f.comentario, '') <> ''" : '';
+    const { rows } = await d.db.query(`SELECT q.message_id, p.nome, p.email, q.texto, q.criada_em, q.criterios, f.util, f.comentario, (dq.message_id IS NOT NULL) AS destaque,
+      (dq.message_id IS NULL AND EXISTS (SELECT 1 FROM ${S}.destaque d2 JOIN ${S}.pergunta q2 ON q2.message_id = d2.message_id WHERE q2.texto_norm = q.texto_norm)) AS destaque_auto
       FROM ${S}.pergunta q JOIN ${S}.participante p ON p.email = q.email LEFT JOIN ${S}.feedback f ON f.message_id = q.message_id LEFT JOIN ${S}.destaque dq ON dq.message_id = q.message_id
       ${onde} ORDER BY q.criada_em DESC LIMIT 300`);
-    const lista: PerguntaAdmin[] = rows.map((x) => { const criada = new Date(x.criada_em as string); return { messageId: String(x.message_id), nome: String(x.nome), email: String(x.email), texto: String(x.texto), criadaEm: criada.toISOString(), criterios: Number(x.criterios), util: x.util == null ? null : Boolean(x.util), comentario: (x.comentario as string | null) ?? null, destaque: Boolean(x.destaque), etapa: etapaDoDia(diaSP(criada), d.datas) }; });
+    const lista: PerguntaAdmin[] = rows.map((x) => { const criada = new Date(x.criada_em as string); return { messageId: String(x.message_id), nome: String(x.nome), email: String(x.email), texto: String(x.texto), criadaEm: criada.toISOString(), criterios: Number(x.criterios), util: x.util == null ? null : Boolean(x.util), comentario: (x.comentario as string | null) ?? null, destaque: Boolean(x.destaque), destaqueAuto: Boolean(x.destaque_auto), etapa: etapaDoDia(diaSP(criada), d.datas) }; });
     res.json({ perguntas: lista });
   }));
 

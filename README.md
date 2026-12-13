@@ -1,6 +1,6 @@
 # Desafio Genie Motiva
 
-App do **Desafio Genie** da Motiva: cada pessoa entra com o próprio login, **sem cadastro**, faz perguntas ao **Genie One**, diz se os dados foram úteis e sobe num ranking de duas etapas. **Não há brinde:** o reconhecimento são os **badges** no próprio app e o ranking. Alguns badges e o nível Ouro só saem na **Etapa 2**, para as pessoas voltarem em janeiro.
+App do **Desafio Genie** da Motiva: cada pessoa entra com o próprio login, **sem cadastro**, faz perguntas ao **Genie One**, diz se os dados foram úteis e sobe num ranking de duas etapas. O reconhecimento são os **badges** no próprio app e o ranking. Alguns badges e o nível Ouro só saem na **Etapa 2**, para as pessoas voltarem em janeiro.
 
 A instalação acontece **dentro do workspace**, por um Git folder e um job do bundle. Nada roda na máquina de quem instala.
 
@@ -65,7 +65,7 @@ Regras gerais:
 
 ## Badges
 
-Não há brinde: os badges ficam no perfil de cada pessoa e aparecem no ranking. Só contam as perguntas que pontuam.
+Os badges ficam no perfil de cada pessoa e aparecem no ranking. Só contam as perguntas que pontuam.
 
 | Badge | Como ganha |
 |---|---|
@@ -76,7 +76,7 @@ Não há brinde: os badges ficam no perfil de cada pessoa e aparecem no ranking.
 | 💬 Voz dos dados | Dizer se os dados foram úteis em 10 respostas |
 | 🧭 Aprofundador(a) · *Etapa 2* | 3 perguntas seguidas na mesma conversa |
 | 📅 Constância · *Etapa 2* | Perguntar em 5 dias diferentes |
-| ⭐ Destaque · *Etapa 2* | Uma pergunta escolhida pelos embaixadores |
+| ⭐ Destaque · *Etapa 2* | Uma pergunta escolhida pelos embaixadores; quem fez a mesma pergunta ganha o destaque automaticamente |
 | 🏁 Duas etapas | Perguntar na Etapa 1 e voltar na Etapa 2 |
 | 🥉 Bronze · 🥈 Prata · 🥇 Ouro | 100, 250 e 500 pontos; o Ouro também exige o badge Duas etapas |
 

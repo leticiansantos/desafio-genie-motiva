@@ -36,6 +36,9 @@ export interface Resultado { linhas: Linha[]; porPergunta: Map<string, PontosPer
  */
 export function calcular(pessoas: Pessoa[], perguntas: PerguntaPontos[], feedbacks: Map<string, Date>, destaques: Set<string>, datas: Datas, _hoje?: string): Resultado {
   const porPergunta = new Map<string, PontosPergunta>();
+  // A highlight goes to the question text: whoever asked the same question (same normalized text) gets it too, automatically.
+  const textosDestacados = new Set(perguntas.filter((p) => destaques.has(p.message_id)).map((p) => p.texto_norm));
+  const destacada = (p: PerguntaPontos) => destaques.has(p.message_id) || textosDestacados.has(p.texto_norm);
   const porEmail = new Map<string, PerguntaPontos[]>();
   for (const p of [...perguntas].sort((a, b) => a.criada_em.getTime() - b.criada_em.getTime() || a.message_id.localeCompare(b.message_id))) {
     const l = porEmail.get(p.email) ?? []; l.push(p); porEmail.set(p.email, l);
@@ -77,9 +80,9 @@ export function calcular(pessoas: Pessoa[], perguntas: PerguntaPontos[], feedbac
         if (fbEm) comFeedback++;
         if (etapa === 2) {
           const n = (conversa2.get(p.conversation_id) ?? 0) + 1; conversa2.set(p.conversation_id, n); maiorConversa2 = Math.max(maiorConversa2, n);
-          if (destaques.has(p.message_id)) destaques2++;
+          if (destacada(p)) destaques2++;
           pp.aprofundamento = ordemConversa > 1 ? PONTOS.aprofundamento : 0;
-          pp.destaque = destaques.has(p.message_id) ? PONTOS.destaque : 0;
+          pp.destaque = destacada(p) ? PONTOS.destaque : 0;
           dias2.add(dia);
         }
         pp.total = pp.base + pp.qualidade + pp.feedback + pp.aprofundamento + pp.destaque;
